@@ -223,7 +223,22 @@ func testWelcomeVisible() async throws {
 }
 ```
 
-Open apply URLs with **`XCUIDevice.shared.system.open(url)`**, not `app.open(url)` — after in-app navigation, `XCUIApplication.open` often fails to deliver the URL.
+Open apply URLs with **`XCUIDevice.shared.system.open(url)`**, not `app.open(url)` — after in-app navigation, `XCUIApplication.open` often fails to deliver the URL. That is the default `urlOpener`, `.system`.
+
+On macOS, pass `urlOpener: .workspace(bundleIdentifier: "<your app's bundle id>")`. The system open waits on the state of every registered app, so one unresponsive background app fails every test with "Unable to update application state promptly for Application …". The workspace opener sends the URL to the running app's own bundle with `NSWorkspace`:
+
+```swift
+#if os(macOS)
+let opener = ApplyURLOpener.workspace(bundleIdentifier: "com.example.myapp")
+#else
+let opener = ApplyURLOpener.system
+#endif
+let launcher = SharedProcessLauncher<MyUITestConfiguration, HomePage>(
+	settings: settings,
+	makeRootPage: HomePage.init,
+	urlOpener: opener
+)
+```
 
 ---
 
